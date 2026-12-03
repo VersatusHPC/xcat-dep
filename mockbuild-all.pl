@@ -848,7 +848,7 @@ if (!$skip_build) {
         # build and the CD topology never runs a second same-target build at once; `timeout` bounds even
         # a pathological wait so a stale lock can never hang the build.
         my $genesis_scrub = "{ timeout 300 " . mock_scrub_command(cfg => "xCAT-genesis-base-$target",
-                scratch => work_dir_path($run_id) . '/mock-scrub')
+                scratch => "/tmp/mockbuild-all-$run_id/mock-scrub")
             . " >/dev/null 2>&1 || true; }";
         my $cmd = "mkdir -p $mktree && $genesis_scrub && HOME=" . sh_quote($genesis_home) . ' ' . join(' ',
             'perl', sh_quote("$xcat_src/buildrpms.pl"),
@@ -1806,7 +1806,7 @@ sub scrub_buildroot {
         run_step(
             step => "Scrub chroot $cfg$ext",
             cmd  => mock_scrub_command(cfg => $cfg, uniqueext => $uniqueext,
-                scratch => work_dir_path($run_id) . '/mock-scrub'),
+                scratch => "/tmp/mockbuild-all-$run_id/mock-scrub"),
             log  => $log,
         );
         1;
