@@ -7,6 +7,8 @@ Type=simple
 ExecStartPre=/bin/mkdir -p /var/lib/goconserver
 ExecStart=/usr/bin/goconserver
 Restart=on-failure
+# goconserver cannot adopt a console helper after a restart. Stop the helpers with it.
+KillMode=control-group
 
 [Install]
 WantedBy=multi-user.target
