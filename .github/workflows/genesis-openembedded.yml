@@ -88,6 +88,7 @@ jobs:
           prove -v t/xnba_payload_compressor.t
           prove -v t/ipxe_xcat_payload.t
           prove -v t/mockbuild-all.t
+          prove -v t/mockbuild_work_dir.t
           prove -v t/net_dns_rr_types.t
           prove -v t/repo-lock-race.t
           prove -v t/nfslock.t
