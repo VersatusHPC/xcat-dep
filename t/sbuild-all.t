@@ -913,7 +913,7 @@ STUB
 
 # ---- manifest_validation_arches: which staged arches the zero-tolerance check reads ----------------
 # A publish-only run (--skip-build) builds nothing, so the host's default --arch is not the arch it
-# stages from. xcat-ci #317 ran ppc64el only and the finalize step demanded amd64 debs it never built.
+# stages from. A ppc64el-only publish failed when validation demanded amd64 debs it never built.
 {
     is_deeply(manifest_validation_arches('amd64', 1, 1, ['ppc64el']), ['ppc64el'],
         'publish-only run validates the expected arch, not the default --arch');
