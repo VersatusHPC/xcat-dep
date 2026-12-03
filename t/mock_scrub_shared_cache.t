@@ -1,5 +1,5 @@
 #!/usr/bin/env perl
-# xcat-dep-build-el10-x86_64 failed on conserver-xcat with mock rc=32:
+# An EL 10 x86_64 dep build failed on conserver-xcat with mock rc=32:
 #
 #   /bin/mount -n -o bind /var/cache/mock/alma+epel-10-x86_64-bootstrap/dnf_cache .../root/var/cache/dnf
 #
