@@ -107,6 +107,7 @@ jobs:
           sudo -E prove -v -It/lib t/common-repo-gate.t
           prove -v t/openeuler.t
           prove -v t/openeuler_mock_template_include.t
+          prove -v t/perl_perlcompat_stdin.t
           # The result-directory checks create a directory owned by another uid, so they need root.
           sudo -E prove -v t/perl_builder_mock_result_permissions.t
           prove -v t/openeuler_native_result_permissions.t
