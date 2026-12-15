@@ -105,6 +105,7 @@ jobs:
           prove -v t/conserver_c23.t
           prove -v t/rpm420_patch_syntax.t
           prove -v t/xcat_selinux_package.t
+          prove -v t/xcat_selinux_build.t
           prove -v t/perl_crypt_cbc_buildreqs.t
           sudo -E prove -v -It/lib t/common-repo-gate.t
           prove -v t/openeuler.t
