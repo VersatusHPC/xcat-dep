@@ -27,7 +27,7 @@ use MockBuildUtils qw(sh_quote print_step version_matches required_pkgs rpm_in_c
                       rpm_version rpm_release rpm_sigmd5 restamp_release_line
                       cross_copy_genesis finalize_xcat_dep bump_dep_release_suffix
                       build_mock_uniqueext rpmkeys_checksig_problem
-                      openeuler_build_target openeuler_repo_subdir);
+                      openeuler_build_target openeuler_repo_subdir selinux_build);
 # print_step and sh_quote come from MockBuildUtils above; XCAT::BuildUtils carries the same
 # print_step, so it is deliberately NOT imported here (one definition, no redefinition warning).
 use XCAT::BuildUtils qw(
@@ -606,6 +606,24 @@ my @dep_builders = (
 );
 my %profile_builds = map { $_ => 1 } @{ $profile->{dep_builders} };
 
+# xCAT-selinux is noarch and is built in the chroot of its release that selinux_build names, not
+# in a chroot of the target. The manifest must name the package that chroot produces.
+if (my @selinux = grep { /\AxCAT-selinux/ } keys %req) {
+    my $selinux = selinux_build($target, $host_arch);
+    die "FATAL: $target requires @selinux, but builds no xCAT-selinux\n" unless $selinux;
+    die "FATAL: $target requires @selinux, but builds $selinux->{package}\n"
+        unless @selinux == 1 && $selinux[0] eq $selinux->{package};
+    push @dep_builders, {
+        name     => $selinux->{package},
+        script   => "$repo_root/xCAT-selinux/mockbuild.pl",
+        noarch   => 1,
+        mock_cfg => $selinux->{mock_cfg},
+        args     => [ '--package', $selinux->{package},
+                      (defined $selinux->{policy} ? ('--policy', $selinux->{policy}) : ()) ],
+    };
+    $profile_builds{ $selinux->{package} } = 1;
+}
+
 my $perl_builder = "$repo_root/mockbuild-perl-packages.pl";
 
 # buildrpms.pl (in xcat-core) is only needed for the OS-dependent xCAT-genesis-base
@@ -745,7 +763,9 @@ if (!$skip_build) {
             my $step_log    = "$log_root/$name";
             make_native_path($native, $step_result) if $native && !$dry_run;
             my $step_uniqueext = build_mock_uniqueext($run_id, ++$build_step_seq, $name);
-            my $mock_cfg = $builder->{noarch} ? $profile->{noarch_cfg} : $mock_target;
+            my $mock_cfg = $builder->{mock_cfg}
+                // ($builder->{noarch} ? $profile->{noarch_cfg} : $mock_target);
+            install_mock_cfg($mock_cfg) if defined $builder->{mock_cfg};
             my $cmd = $builder->{srpm}
                 ? source_rpm_build_command($builder, $target, $step_uniqueext, $step_result, $step_log,
                     "$run_root/source-rpms/$name")
@@ -759,6 +779,7 @@ if (!$skip_build) {
                 # host-local, run-scoped work dir so /tmp doesn't collide between runs
                 '--work-dir', shell_quote("/tmp/mockbuild-all-$run_id/$name"),
                 '--build-timestamp', $SOURCE_DATE_EPOCH,
+                (map { shell_quote($_) } @{ $builder->{args} // [] }),
                 ($name eq 'goconserver' ? ('--go-ref', sh_quote($GOCONSERVER_REF)) : ()),
                 # Generated specs need the same release suffix as in-tree specs.
                 (($name eq 'goconserver' || $name eq 'xnba-undi') && $RELEASE_BUMP ne ''

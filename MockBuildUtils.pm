@@ -34,6 +34,7 @@ our @EXPORT_OK = qw(
     goconserver_needs_pinned_go goconserver_pinned_go_buildrequires
     host_build_payload_compressor
     recover_common_repository
+    selinux_build selinux_policy_floor_problem selinux_chroot_policy_problem
 );
 
 # install_deps_packages($os_id): the host packages mockbuild-all.pl needs to run at all, for the
@@ -1204,6 +1205,115 @@ sub target_profile {
         required     => [qw(ipmitool-xcat syslinux-xcat grub2-xcat xnba-undi ipxe-xcat
                             perl-IO-Stty perl-HTTP-Async perl-Net-HTTPS-NB)],
     };
+}
+
+# The selinux-policy of the first minor of each EL release. xCAT-selinux requires at least the
+# policy it was compiled against, so a later minor in the chroot would lock out the earlier ones.
+my %SELINUX_POLICY = (
+    8  => '3.14.1-61.el8',
+    9  => '34.1.29-1.el9_0',
+    10 => '40.13.26-1.el10',
+);
+
+# The build hosts that have a pinned chroot in mock-configs/xcat-selinux-el<rel>.0-<arch>.cfg.
+my %SELINUX_CHROOT_HOST = map { $_ => 1 } qw(x86_64 ppc64le);
+
+#-------------------------------------------------------------------------------
+
+=head3 selinux_build
+
+    Descriptions: How a target builds xCAT-selinux. An EL target builds the
+                  package of its release in the pinned chroot of the build
+                  host, whatever the arch of the target: the package is noarch.
+                  Leap 16 builds in its own target chroot. The other targets
+                  ship no xCAT-selinux.
+
+    Arguments:
+        $target    - the mockbuild-all target
+        $host_arch - the arch of the build host
+
+    Returns: undef, or { package, mock_cfg, policy }. policy is the
+             selinux-policy the package must be built against, or undef
+             when the target pins none. Dies for an EL release or a build
+             host with no pinned chroot.
+
+=cut
+
+#-------------------------------------------------------------------------------
+sub selinux_build {
+    my ($target, $host_arch) = @_;
+    return undef unless defined $target;
+    if (my ($leap) = $target =~ /\Aopensuse-leap-(16\.\d+)-\w+\z/) {
+        return {
+            package  => 'xCAT-selinux-leap16',
+            mock_cfg => $LEAP_MOCK_OVERLAY{$leap} ? "$target-xcat" : $target,
+            policy   => undef,
+        };
+    }
+    my ($rel) = $target =~ /\A(?:\w+\+epel|rocky)-(\d+)-/ or return undef;
+    my $policy = $SELINUX_POLICY{$rel}
+        or die "xCAT-selinux: no pinned selinux-policy for EL $rel\n";
+    die "xCAT-selinux: no pinned EL $rel chroot for a " . ($host_arch // '?') . " build host\n"
+        unless defined $host_arch && $SELINUX_CHROOT_HOST{$host_arch};
+    return {
+        package  => "xCAT-selinux-el$rel",
+        mock_cfg => "xcat-selinux-el$rel.0-$host_arch",
+        policy   => $policy,
+    };
+}
+
+#-------------------------------------------------------------------------------
+
+=head3 selinux_policy_floor_problem
+
+    Descriptions: Checks that a built xCAT-selinux requires the pinned
+                  policy. The spec requires selinux-policy-targeted >=
+                  %{_selinux_policy_version}, which selinux-policy-devel sets
+                  to its version-release on EL 8 and 9 and to its version
+                  alone on EL 10.
+
+    Arguments:
+        $requires - the output of rpm -qp --requires for the package
+        $policy   - the pinned policy, or undef for no check
+
+    Returns: undef when the floor is the pinned policy, else the problem.
+
+=cut
+
+#-------------------------------------------------------------------------------
+sub selinux_policy_floor_problem {
+    my ($requires, $policy) = @_;
+    return undef unless defined $policy;
+    my @floors = ($requires // '') =~ /^selinux-policy-targeted >= (\S+)\s*$/mg;
+    return 'no selinux-policy-targeted >= floor in the package requirements' unless @floors;
+    return undef if @floors == 1 && ($floors[0] eq $policy || index($policy, "$floors[0]-") == 0);
+    return "the package requires selinux-policy-targeted >= @floors, but the pinned policy is $policy";
+}
+
+#-------------------------------------------------------------------------------
+
+=head3 selinux_chroot_policy_problem
+
+    Descriptions: Checks that the chroot that built xCAT-selinux held the
+                  pinned selinux-policy-devel.
+
+    Arguments:
+        $installed - the installed_pkgs.log that mock writes for the build
+        $policy    - the pinned version-release, or undef for no check
+
+    Returns: undef when the chroot held selinux-policy-devel-$policy, else
+             the problem.
+
+=cut
+
+#-------------------------------------------------------------------------------
+sub selinux_chroot_policy_problem {
+    my ($installed, $policy) = @_;
+    return undef unless defined $policy;
+    my @devel = ($installed // '') =~ /^selinux-policy-devel-(\S+?)\.noarch\s/mg;
+    return 'the chroot held no selinux-policy-devel' unless @devel;
+    return undef if @devel == 1 && $devel[0] eq $policy;
+    return "the chroot held selinux-policy-devel @devel, but the pinned policy is $policy";
 }
 
 #-------------------------------------------------------------------------------

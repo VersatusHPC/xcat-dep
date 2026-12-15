@@ -47,6 +47,7 @@ jobs:
           perl -c ipxe-xcat/verify-payload.pl
           rpmspec -P ipxe-xcat/ipxe-xcat.spec >/dev/null
           perl -c uftp/mockbuild.pl
+          perl -c xCAT-selinux/mockbuild.pl
           perl -c uftp/sbuild.pl
           rpmspec -P uftp/uftp.spec >/dev/null
           rpmspec -P -D 'rhel 9' xCAT-selinux/xCAT-selinux.spec >/dev/null
@@ -77,7 +78,8 @@ jobs:
             t/ipxe_xcat_payload.t \
             t/lib/XCAT/GenesisReleaseTest.pm \
             uftp/mockbuild.pl \
-            uftp/sbuild.pl
+            uftp/sbuild.pl \
+            xCAT-selinux/mockbuild.pl
 
       - name: Run package tests
         run: |

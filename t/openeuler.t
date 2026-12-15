@@ -64,6 +64,7 @@ for my $path (
 my %exempt = (
     'conserver-xcat' => 'xCAT requires goconserver; no core rpm requires conserver-xcat',
     'elilo-xcat'     => 'no core rpm requires elilo-xcat',
+    'xCAT-selinux-el10' => 'xCAT-server requires xCAT-selinux on EL only, and openEuler builds no module',
 );
 my $reference = 'alma+epel-10-ppc64le';
 ok(scalar keys %{$manifest{$reference}}, "$reference is the reference section and is not empty");

@@ -93,7 +93,19 @@ like($floor->($requires, '3.14.1-73.el8') // '', qr/3\.14\.1-61\.el8.*3\.14\.1-7
     'a package built against another policy fails, and the message names both');
 like($floor->("policycoreutils\n", '3.14.1-61.el8') // '', qr/no selinux-policy-targeted >= floor/,
     'a package with no floor fails');
+is($floor->("selinux-policy-targeted >= 40.13.26\n", '40.13.26-1.el10'), undef,
+    'the EL 10 floor carries the version of the pinned policy only');
 is($floor->("selinux-policy-targeted >= 40.13.26-1.el10\n", undef), undef,
     'a target with no pinned policy is not checked');
+
+# The floor carries no release on EL 10, so the build also reads the chroot.
+my $chroot = MockBuildUtils->can('selinux_chroot_policy_problem') || sub { 'no check' };
+my $installed = "selinux-policy-40.13.26-1.el10.noarch 1743175574 29242 installed\n"
+    . "selinux-policy-devel-40.13.26-1.el10.noarch 1743175574 23816875 installed\n";
+is($chroot->($installed, '40.13.26-1.el10'), undef, 'a chroot with the pinned selinux-policy-devel passes');
+like($chroot->($installed, '40.13.26-3.el10') // '', qr/40\.13\.26-1\.el10.*40\.13\.26-3\.el10/,
+    'a chroot with another release fails, and the message names both');
+like($chroot->("bash-5.2.26-6.el10.x86_64 1 2 installed\n", '40.13.26-1.el10') // '',
+    qr/no selinux-policy-devel/, 'a chroot with no selinux-policy-devel fails');
 
 done_testing();
