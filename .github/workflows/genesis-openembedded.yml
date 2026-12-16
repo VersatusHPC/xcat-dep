@@ -47,8 +47,10 @@ jobs:
           perl -c ipxe-xcat/verify-payload.pl
           rpmspec -P ipxe-xcat/ipxe-xcat.spec >/dev/null
           perl -c uftp/mockbuild.pl
+          perl -c xCAT-selinux/mockbuild.pl
           perl -c uftp/sbuild.pl
           rpmspec -P uftp/uftp.spec >/dev/null
+          rpmspec -P -D 'rhel 9' xCAT-selinux/xCAT-selinux.spec >/dev/null
           rpmspec -P \
             -D 'genesis_arch x86_64' \
             -D 'version 2.19.0' \
@@ -76,7 +78,8 @@ jobs:
             t/ipxe_xcat_payload.t \
             t/lib/XCAT/GenesisReleaseTest.pm \
             uftp/mockbuild.pl \
-            uftp/sbuild.pl
+            uftp/sbuild.pl \
+            xCAT-selinux/mockbuild.pl
 
       - name: Run package tests
         run: |
@@ -107,6 +110,8 @@ jobs:
           prove -v t/opensuse_dep_target.t
           prove -v t/conserver_c23.t
           prove -v t/rpm420_patch_syntax.t
+          prove -v t/xcat_selinux_package.t
+          prove -v t/xcat_selinux_build.t
           prove -v t/perl_crypt_cbc_buildreqs.t
           sudo -E prove -v -It/lib t/common-repo-gate.t
           prove -v t/openeuler.t
