@@ -26,3 +26,8 @@ fixture and is kept outside the unit run.
 
 Inspect TAP skips: a successful exit does not qualify an unavailable native
 tool or architecture.
+
+`selinux_file_contexts.t` and `selinux_image_repair.t` compile the policy in
+`xCAT-selinux/` with the host selinux-policy-devel and load it into a copy of
+the targeted policy store. They need root, and `selinux_image_repair.t` refuses
+to run where SELinux is enabled.
